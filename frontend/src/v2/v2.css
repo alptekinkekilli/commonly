@@ -5474,3 +5474,15 @@
   color: var(--v2-text-secondary);
   cursor: pointer;
 }
+
+/* Yunus voice modal — pipecat istemcisi iframe'i geniş alan ister */
+.v2-modal--voice {
+  width: min(720px, calc(100vw - 32px));
+}
+.v2-modal--voice iframe {
+  display: block;
+}
+
+/* Mermaid diyagramları (plan mesajları) — balon içinde taşmasın */
+.v2-msg__mermaid { max-width: 100%; overflow-x: auto; background: #fff; border: 1px solid var(--v2-border-soft); border-radius: 8px; padding: 8px; }
+.v2-msg__mermaid svg { max-width: 100%; height: auto; }

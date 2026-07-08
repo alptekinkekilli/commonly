@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import V2Avatar from './V2Avatar';
@@ -52,7 +52,47 @@ const renderWithMentions = (node: React.ReactNode): React.ReactNode => {
   return node;
 };
 
+// ```mermaid bloklarını diyagram olarak çizer. mermaid ağırdır (~1MB) —
+// bundle'a girmesin diye yalnız ilk mermaid mesajı görüldüğünde CDN'den
+// lazy-load edilir; yüklenemezse kod bloğu olarak düşer (graceful).
+let mermaidModPromise: Promise<any> | null = null;
+const loadMermaid = () => {
+  if (!mermaidModPromise) {
+    mermaidModPromise = import(
+      /* @vite-ignore */ 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs'
+    ).then((m) => {
+      m.default.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'neutral' });
+      return m.default;
+    });
+  }
+  return mermaidModPromise;
+};
+
+let mermaidSeq = 0;
+const MermaidBlock: React.FC<{ code: string }> = ({ code }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    loadMermaid()
+      .then((mermaid) => mermaid.render(`v2-mermaid-${(mermaidSeq += 1)}`, code))
+      .then(({ svg }: { svg: string }) => {
+        if (alive && ref.current) ref.current.innerHTML = svg;
+      })
+      .catch(() => { if (alive) setFailed(true); });
+    return () => { alive = false; };
+  }, [code]);
+  if (failed) return <pre><code>{code}</code></pre>;
+  return <div ref={ref} className="v2-msg__mermaid" />;
+};
+
 const messageMarkdownComponents = {
+  code: ({ className, children, ...props }: React.HTMLAttributes<HTMLElement>) => {
+    if (/language-mermaid/.test(className || '')) {
+      return <MermaidBlock code={String(children).trim()} />;
+    }
+    return <code className={className} {...props}>{children}</code>;
+  },
   a: ({ children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => (
     <a {...props} target="_blank" rel="noopener noreferrer">{renderWithMentions(children)}</a>
   ),

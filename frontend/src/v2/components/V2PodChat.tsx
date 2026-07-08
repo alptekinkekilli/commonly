@@ -14,6 +14,12 @@ import { initialsFor } from '../utils/avatars';
 
 const PLAN_MODE_KEY = 'v2.podMode';
 
+// Yunus voice bot (pipecat, docker-compose `voice-bot` servisi). Boş bırakılırsa
+// mikrofon düğmesi hiç render edilmez — prod'da servis yoksa UI temiz kalır.
+const VOICE_BOT_URL =
+  process.env.REACT_APP_VOICE_BOT_URL ||
+  (process.env.NODE_ENV === 'development' ? 'http://localhost:7860/client/' : '');
+
 type PodMode = 'plan' | 'execute';
 
 const podMarkFor = (name: string, type?: string): string => (
@@ -151,6 +157,7 @@ const V2PodChat: React.FC<V2PodChatProps> = ({ detail, inspectorCollapsed, onTog
   const { currentUser } = useAuth();
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [composerError, setComposerError] = useState<string | null>(null);
   const [mode, setMode] = useState<PodMode>(pod ? readMode(pod._id) : 'plan');
@@ -695,6 +702,18 @@ const V2PodChat: React.FC<V2PodChatProps> = ({ detail, inspectorCollapsed, onTog
               </button>
             )}
 
+            {VOICE_BOT_URL && (
+              <button
+                type="button"
+                className="v2-chat__icon-btn"
+                onClick={() => setVoiceOpen(true)}
+                title="Talk to Yunus (voice)"
+                aria-label="Talk to Yunus (voice)"
+              >
+                <Icon d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3zM19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8" />
+              </button>
+            )}
+
           </div>
 
           {pod.description && (
@@ -974,6 +993,29 @@ const V2PodChat: React.FC<V2PodChatProps> = ({ detail, inspectorCollapsed, onTog
             </div>
             )}
       </div>
+
+      {voiceOpen && VOICE_BOT_URL && (
+        <div
+          className="v2-modal__overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Talk to Yunus"
+          onClick={() => setVoiceOpen(false)}
+        >
+          <div className="v2-modal v2-modal--voice" onClick={(e) => e.stopPropagation()}>
+            <div className="v2-modal__head">
+              <div className="v2-modal__title">🎙️ Yunus — voice</div>
+              <button type="button" className="v2-modal__close" aria-label="Close" onClick={() => setVoiceOpen(false)}>×</button>
+            </div>
+            <iframe
+              src={VOICE_BOT_URL}
+              title="Yunus voice assistant"
+              allow="microphone; camera; autoplay"
+              style={{ border: 0, width: '100%', height: '70vh', borderRadius: '0 0 12px 12px' }}
+            />
+          </div>
+        </div>
+      )}
     </main>
   );
 };
